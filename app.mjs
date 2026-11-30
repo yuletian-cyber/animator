@@ -130,22 +130,22 @@ fn rings(i: Int, layers: Int, radius: Int) -> List(Path) {
   }
 }
 `],m(["ivory_ball",`fn draw(shape_slider: Int) -> List(Path) {
-  // Guilloche: design space is the 0..100 square centred at (50, 50).
-  // shape_slider seeds A, k, \u03C6, N so each value is different but repeatable.
-  // (The language also has random(min, max); we use the slider so redraws stay stable.)
-  let r = 35
-  let a = 3 + shape_slider % 6
-  let k = 5 + shape_slider % 9
-  let phi = shape_slider * 13 % 360
-  let n = clamp_n(8 + shape_slider / 20)
+  // Spirograph / ivory-ball: one wobbly flower loop around the canvas centre,
+  // then many rotated copies of that same loop, each a little smaller.
+  // shape_slider seeds petals, wobble, phase, and copy count (repeatable).
+  let r = 280
+  let a = 30 + shape_slider % 55
+  let k = 5 + shape_slider % 10
+  let phi = shape_slider * 17 % 360
+  let n = clamp_n(10 + shape_slider / 12)
   copies(0, n, r, a, k, phi, 0)
 }
 
 fn clamp_n(n: Int) -> Int {
-  case n < 6 {
-    True -> 6
-    False -> case n > 16 {
-      True -> 16
+  case n < 8 {
+    True -> 8
+    False -> case n > 18 {
+      True -> 18
       False -> n
     }
   }
@@ -155,11 +155,8 @@ fn rho(theta: Int, r: Int, a: Int, k: Int, phi: Int) -> Int {
   r + a * sin(k * theta + phi) / 1000
 }
 
-// Map a point from the 0..100 design square onto the large canvas (\xB1400).
 fn polar(radius: Int, deg: Int) -> Point {
-  let x = 50 + radius * cos(deg) / 1000
-  let y = 50 + radius * sin(deg) / 1000
-  Point({ x - 50 } * 8, { y - 50 } * 8)
+  Point(radius * cos(deg) / 1000, radius * sin(deg) / 1000)
 }
 
 fn wavy_copy(
@@ -171,7 +168,7 @@ fn wavy_copy(
   scale: Int,
   t: Int,
 ) -> List(Path) {
-  let steps = 72
+  let steps = 96
   let r0 = rho(0, r, a, k, phi) * scale / 1000
   let start = polar(r0, turn)
   walk_wave(1, steps, r, a, k, phi, turn, scale, start, t)
@@ -197,7 +194,7 @@ fn walk_wave(
       let next = polar(rad, theta + turn)
       let t0 = t + i - 1
       [
-        Path(Line(prev, next), t0, t0 + 2, 1),
+        Path(Line(prev, next), t0, t0 + 2, 2),
         ..walk_wave(i + 1, steps, r, a, k, phi, turn, scale, next, t)
       ]
     }
@@ -217,7 +214,7 @@ fn copies(
     True -> []
     False -> {
       let turn = 360 * j / n
-      let scale = 1000 - j * 20
+      let scale = 1000 - j * 18
       list.append(
         wavy_copy(r, a, k, phi, turn, scale, t + j * 2),
         copies(j + 1, n, r, a, k, phi, t),
